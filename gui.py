@@ -82,6 +82,11 @@ class App:
                 self.default_bg = b.cget("bg")
 
         tk.Button(root, text="Очистить", command=self.clear).pack(pady=(0, 4))
+        tk.Button(root, text="Сохранить рисунок",
+            command=self.save_sample).pack(pady=(0, 4))
+
+        tk.Button(root, text="Загрузить тот же рисунок",
+            command=self.load_sample).pack(pady=(0, 4))
         tk.Button(root, text="↺ Восстановить предобученные веса",
         command=self.on_restore).pack(pady=(0, 4))
         self.counter_label = tk.Label(root, text="Обучено: 0 примеров",
@@ -284,7 +289,64 @@ class App:
     def clear(self):
         self.canvas.delete("all")
         self.grid = [[0.0] * GRID for _ in range(GRID)]
+    def save_sample(self):
+        if self.is_empty():
+            print("[!] Сначала нарисуйте цифру")
+            return
 
+        path = os.path.join(HERE, "same_digit.txt")
+
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                for row in self.grid:
+                    f.write(" ".join(f"{v:.6f}" for v in row) + "\n")
+
+            print("[+] Рисунок сохранён")
+
+        except OSError as e:
+            print(f"[!] Ошибка сохранения: {e}")
+
+
+    def load_sample(self):
+        path = os.path.join(HERE, "same_digit.txt")
+
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                values = [
+                    [float(v) for v in line.split()]
+                    for line in f if line.strip()
+                ]
+
+            if len(values) != GRID or any(len(row) != GRID for row in values):
+                raise ValueError("Неверный размер изображения")
+
+            if any(not math.isfinite(v) or not 0 <= v <= 1
+                for row in values for v in row):
+                raise ValueError("Некорректные значения пикселей")
+
+            self.grid = values
+            self.canvas.delete("all")
+
+            for y, row in enumerate(self.grid):
+                for x, v in enumerate(row):
+                    if v > 0.01:
+                        shade = round(v * 255)
+                        color = f"#{shade:02x}{shade:02x}{shade:02x}"
+                        self.canvas.create_rectangle(
+                            x * CELL, y * CELL,
+                            (x + 1) * CELL, (y + 1) * CELL,
+                            fill=color, outline=color
+                        )
+
+            self.drawing = False
+            self.last_x = None
+            self.last_y = None
+
+            print("[+] Рисунок восстановлен")
+            self.send_predict()
+
+        except (OSError, ValueError) as e:
+            print(f"[!] Ошибка загрузки: {e}")
     def close(self):
         try:
             self.proc.stdin.write("QUIT\n"); self.proc.stdin.flush()
