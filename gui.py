@@ -108,7 +108,8 @@ class App:
             stderr=subprocess.PIPE,
             text=True,
             bufsize=1,
-            cwd=HERE
+            cwd=HERE,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)
         )
         threading.Thread(target=self.read_loop, args=(self.proc.stdout, "OUT"), daemon=True).start()
         threading.Thread(target=self.read_loop, args=(self.proc.stderr, "ERR"), daemon=True).start()
