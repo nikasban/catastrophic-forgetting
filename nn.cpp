@@ -204,21 +204,6 @@ int main() {
                     << ", freeze=" << (nn.freeze_first_layer ? "on" : "off")
                     << ", lr=" << nn.lr << ") ===\n";
             }
-        if (cmd == "RELOAD") {
-                NN fresh;
-                if (fresh.load("weights.txt")) {
-                    fresh.lr = nn.lr;
-                    fresh.use_replay = nn.use_replay;
-                    fresh.freeze_first_layer = nn.freeze_first_layer;
-                    nn = fresh;
-                    std::cout << "RELOAD OK (buffer cleared)\n";
-                }
-                else {
-                    std::cout << "RELOAD FAILED (weights.txt missing or incompatible)\n";
-                }
-                std::cout.flush();
-                continue;
-            }
             std::vector<double> hid;
             auto logits = nn.forward(input, hid);
             auto probs = nn.softmax(logits);
@@ -235,6 +220,21 @@ int main() {
             std::cout << "\n";
             std::cout.flush();
         }
+        if (cmd == "RELOAD") {
+                NN fresh;
+                if (fresh.load("weights.txt")) {
+                    fresh.lr = nn.lr;
+                    fresh.use_replay = nn.use_replay;
+                    fresh.freeze_first_layer = nn.freeze_first_layer;
+                    nn = fresh;
+                    std::cout << "RELOAD OK (buffer cleared)\n";
+                }
+                else {
+                    std::cout << "RELOAD FAILED (weights.txt missing or incompatible)\n";
+                }
+                std::cout.flush();
+                continue;
+            }
     }
     return 0;
 }

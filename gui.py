@@ -9,8 +9,12 @@ GRID = 28
 CELL = 10
 CANVAS = GRID * CELL
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-BIN = os.path.join(HERE, "nn.exe" if sys.platform == "win32" else "nn")
+if getattr(sys, "frozen", False):
+    HERE = os.path.dirname(sys.executable)
+else:
+    HERE = os.path.dirname(os.path.abspath(__file__))
+
+BIN = os.path.join(HERE, "nn.exe")
 
 BASE_LR  = 0.01
 SMALL_LR = 0.001
@@ -98,8 +102,13 @@ class App:
 
         print(f"[Py] запускаю: {BIN}")
         self.proc = subprocess.Popen(
-            [BIN], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE, text=True, bufsize=1
+            [BIN],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            bufsize=1,
+            cwd=HERE
         )
         threading.Thread(target=self.read_loop, args=(self.proc.stdout, "OUT"), daemon=True).start()
         threading.Thread(target=self.read_loop, args=(self.proc.stderr, "ERR"), daemon=True).start()
